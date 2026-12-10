@@ -9,18 +9,16 @@
 <body>
   <header class="top-bar">
     <div class="brand-badge">
-      <span class="title">Cisco Packet Tracer Student (Web)</span>
+      <span class="title">Cisco Packet Tracer Web</span>
       <span class="author">Muallif va asoschi: <b>Akramova Sevinchbonu</b></span>
     </div>
     <div class="top-actions">
-      <button onclick="loadTemplate1()">1-Topshiriq (3 Router)</button>
-      <button onclick="loadTemplate2()">2-Topshiriq (2 Router)</button>
-      <button onclick="clearWorkspace()" class="danger-btn">Tozalash</button>
+      <button onclick="clearWorkspace()" class="danger-btn">Maydonni tozalash</button>
     </div>
   </header>
 
   <div id="status-banner" class="status-banner">
-    Rejim: Tanlash / Surish. Qurilmani suring, sozlash uchun bosing yoki kabel tanlab 2 ta qurilmani bosing.
+    Rejim: Tanlash / Surish. Qurilmani suring, IP/Port sozlash uchun bosing yoki kabel tanlab 2 ta qurilmani bosing.
   </div>
 
   <main class="workspace-wrapper">
@@ -41,20 +39,41 @@
   <footer class="bottom-panel">
     <div class="device-palette">
       <div class="palette-group">
-        <h4>Qurilmalar</h4>
+        <h4>Routerlar</h4>
         <div class="palette-items">
-          <button onclick="addDevice('router', '2911')">Router 2911</button>
-          <button onclick="addDevice('router', '1841')">Router 1841</button>
-          <button onclick="addDevice('switch', '2960-24TT')">Switch 2960</button>
-          <button onclick="addDevice('pc', 'PC-PT')">PC-PT</button>
+          <button onclick="addDevice('router', '2911')">2911</button>
+          <button onclick="addDevice('router', '1841')">1841</button>
+          <button onclick="addDevice('router', '2811')">2811</button>
         </div>
       </div>
 
       <div class="palette-group">
-        <h4>Kabellar (1-qurilma → 2-qurilma)</h4>
+        <h4>Switchlar</h4>
         <div class="palette-items">
-          <button id="cable-straight" onclick="selectCable('straight')">Straight-Through (—)</button>
-          <button id="cable-cross" onclick="selectCable('cross')">Cross-Over (- -)</button>
+          <button onclick="addDevice('switch', '2960-24TT')">2960-24TT</button>
+          <button onclick="addDevice('switch', '2950-24')">2950-24</button>
+          <button onclick="addDevice('switch', '3560-24PS')">3560-24PS</button>
+        </div>
+      </div>
+
+      <div class="palette-group">
+        <h4>Qurilmalar</h4>
+        <div class="palette-items">
+          <button onclick="addDevice('pc', 'PC-PT')">PC-PT</button>
+          <button onclick="addDevice('laptop', 'Laptop-PT')">Laptop-PT</button>
+          <button onclick="addDevice('server', 'Server-PT')">Server-PT</button>
+          <button onclick="addDevice('ap', 'Access Point')">Access Point</button>
+        </div>
+      </div>
+
+      <div class="palette-group">
+        <h4>Kabellar</h4>
+        <div class="palette-items">
+          <button id="cable-straight" onclick="selectCable('straight')">Straight-Through</button>
+          <button id="cable-cross" onclick="selectCable('cross')">Cross-Over</button>
+          <button id="cable-fiber" onclick="selectCable('fiber')">Fiber</button>
+          <button id="cable-serial" onclick="selectCable('serial')">Serial DCE</button>
+          <button id="cable-console" onclick="selectCable('console')">Console</button>
         </div>
       </div>
     </div>
@@ -90,7 +109,7 @@
         <div id="cli-output" class="cli-output"></div>
         <div class="cli-input-row">
           <span id="cli-prompt">Router&gt;</span>
-          <input type="text" id="cli-input" placeholder="Buyruq yozing (enable, conf t, int fa0/0, no shutdown)" onkeydown="handleCliKey(event)" />
+          <input type="text" id="cli-input" placeholder="Buyruq yozing (enable, conf t, int fa0/0, ip address ..., no shutdown)" onkeydown="handleCliKey(event)" />
         </div>
       </div>
     </div>
