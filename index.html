@@ -1,1 +1,104 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cisco Packet Tracer Web — Akram va Sevinch</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Yuqori mualliflik va menyu paneli -->
+  <header class="top-bar">
+    <div class="brand-badge">
+      <span class="title">Cisco Packet Tracer Web</span>
+      <span class="author">Muallif va asoschi: <b>Akram va Sevinch (Akramova Sevinchbonu)</b></span>
+    </div>
+    <div class="top-actions">
+      <button onclick="loadTemplate1()">1-Topshiriq (3 Router)</button>
+      <button onclick="loadTemplate2()">2-Topshiriq (2 Router)</button>
+      <button onclick="clearWorkspace()" class="danger-btn">Tozalash</button>
+    </div>
+  </header>
+
+  <!-- Asosiy ish maydoni -->
+  <main class="workspace-wrapper">
+    <div id="canvas-area" class="canvas-area">
+      <svg id="cables-layer" class="cables-layer"></svg>
+      <div id="devices-layer" class="devices-layer"></div>
+    </div>
+
+    <!-- O'ng tarafdagi asboblar paneli -->
+    <aside class="right-tools">
+      <button id="tool-select" class="tool-btn active" onclick="setTool('select')" title="Tanlash / Surish">🖱️</button>
+      <button id="tool-pdu" class="tool-btn" onclick="setTool('pdu')" title="Ping yuborish (PDU)">✉️</button>
+      <button id="tool-delete" class="tool-btn" onclick="setTool('delete')" title="O'chirish">❌</button>
+      <button class="tool-btn" onclick="zoomCanvas(0.1)" title="Kattalashtirish">➕</button>
+      <button class="tool-btn" onclick="zoomCanvas(-0.1)" title="Kichraytirish">➖</button>
+    </aside>
+  </main>
+
+  <!-- Pastki qurilmalar, kabellar va PDU jadvali -->
+  <footer class="bottom-panel">
+    <div class="device-palette">
+      <div class="palette-group">
+        <h4>Qurilmalar</h4>
+        <div class="palette-items">
+          <button onclick="addDevice('router', '2911')">Router 2911</button>
+          <button onclick="addDevice('router', '1841')">Router 1841</button>
+          <button onclick="addDevice('switch', '2960-24TT')">Switch 2960</button>
+          <button onclick="addDevice('pc', 'PC-PT')">PC-PT</button>
+        </div>
+      </div>
+
+      <div class="palette-group">
+        <h4>Kabellar</h4>
+        <div class="palette-items">
+          <button id="cable-straight" onclick="selectCable('straight')">Straight-Through (—)</button>
+          <button id="cable-cross" onclick="selectCable('cross')">Cross-Over (- -)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ping natijalari jadvali -->
+    <div class="pdu-window">
+      <div class="pdu-header">Real-Time PDU / Ping Natijalari</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Holat</th>
+            <th>Manba (Source)</th>
+            <th>Manzil (Destination)</th>
+            <th>Izoh</th>
+          </tr>
+        </thead>
+        <tbody id="pdu-log"></tbody>
+      </table>
+    </div>
+  </footer>
+
+  <!-- Qurilma sozlamalari oynasi (Modal) -->
+  <div id="device-modal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <span id="modal-title">Qurilma sozlamalari</span>
+        <button onclick="closeModal()">✖</button>
+      </div>
+      <div class="modal-tabs">
+        <button class="tab-btn active" onclick="switchTab('config')">Config / IP</button>
+        <button class="tab-btn" onclick="switchTab('cli')">CLI Terminal</button>
+      </div>
+      <div id="tab-config" class="tab-body"></div>
+      <div id="tab-cli" class="tab-body hidden">
+        <div id="cli-output" class="cli-output"></div>
+        <div class="cli-input-row">
+          <span id="cli-prompt">Router&gt;</span>
+          <input type="text" id="cli-input" placeholder="Buyruq yozing (masalan: enable)" onkeydown="handleCliKey(event)" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
 
