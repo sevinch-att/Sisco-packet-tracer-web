@@ -24,8 +24,8 @@ function setTool(tool) {
   const btn = document.getElementById('tool-' + tool);
   if (btn) btn.classList.add('active');
 
-  if (tool === 'select') setBanner('Rejim: Tanlash / Surish. Qurilmani suring, sozlash uchun bosing.');
-  if (tool === 'pdu') setBanner('Rejim: Ping (PDU). 1-kompyuterni bosing, keyin 2-kompyuterni bosing.');
+  if (tool === 'select') setBanner('Rejim: Tanlash / Surish. Qurilmani suring, IP/Port sozlash uchun bosing.');
+  if (tool === 'pdu') setBanner('Rejim: Ping (PDU). 1-qurilmani bosing, keyin 2-qurilmani bosing.');
   if (tool === 'delete') setBanner("Rejim: O'chirish. O'chirmoqchi bo'lgan qurilmani bosing.");
   render();
 }
@@ -37,8 +37,7 @@ function selectCable(type) {
   document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.palette-items button').forEach(b => b.classList.remove('selected-cable'));
   document.getElementById('cable-' + type).classList.add('selected-cable');
-  const label = type === 'straight' ? 'Straight-Through' : 'Cross-Over';
-  setBanner(`Kabel tanlandi (${label}): 1-qurilmani bosing, keyin 2-qurilmani bosing.`);
+  setBanner(`Kabel tanlandi (${type}): 1-qurilmani bosing, keyin 2-qurilmani bosing.`);
   render();
 }
 
@@ -68,6 +67,34 @@ function getDeviceSvg(type) {
       </svg>
     `;
   }
+  if (type === 'laptop') {
+    return `
+      <svg viewBox="0 0 64 48">
+        <rect x="14" y="8" width="36" height="22" rx="2" fill="#546e7a" stroke="#263238" stroke-width="2"/>
+        <rect x="17" y="11" width="30" height="16" fill="#b0bec5"/>
+        <polygon points="8,32 56,32 60,38 4,38" fill="#78909c" stroke="#263238" stroke-width="2"/>
+      </svg>
+    `;
+  }
+  if (type === 'server') {
+    return `
+      <svg viewBox="0 0 64 48">
+        <rect x="18" y="6" width="28" height="36" rx="3" fill="#455a64" stroke="#263238" stroke-width="2"/>
+        <line x1="22" y1="14" x2="42" y2="14" stroke="#cfd8dc" stroke-width="2"/>
+        <line x1="22" y1="22" x2="42" y2="22" stroke="#cfd8dc" stroke-width="2"/>
+        <circle cx="24" cy="33" r="2.5" fill="#69f0ae"/>
+      </svg>
+    `;
+  }
+  if (type === 'ap') {
+    return `
+      <svg viewBox="0 0 64 48">
+        <rect x="14" y="22" width="36" height="14" rx="3" fill="#0288d1" stroke="#01579b" stroke-width="2"/>
+        <line x1="22" y1="22" x2="18" y2="8" stroke="#01579b" stroke-width="2.5"/>
+        <line x1="42" y1="22" x2="46" y2="8" stroke="#01579b" stroke-width="2.5"/>
+      </svg>
+    `;
+  }
   return `
     <svg viewBox="0 0 64 48">
       <rect x="14" y="5" width="36" height="24" rx="2" fill="#90a4ae" stroke="#37474f" stroke-width="2"/>
@@ -78,9 +105,17 @@ function getDeviceSvg(type) {
   `;
 }
 
-function addDevice(type, model, customX = null, customY = null) {
+function addDevice(type, model) {
   const count = devices.filter(d => d.type === type).length;
-  const namePrefix = type === 'router' ? 'Router' : type === 'switch' ? 'Switch' : 'PC';
+  const prefixMap = {
+    router: 'Router',
+    switch: 'Switch',
+    pc: 'PC',
+    laptop: 'Laptop',
+    server: 'Server',
+    ap: 'AP'
+  };
+  const namePrefix = prefixMap[type] || 'Dev';
   const id = 'dev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
 
   let ports = {};
@@ -88,7 +123,7 @@ function addDevice(type, model, customX = null, customY = null) {
     ports = {
       'Fa0/0': { ip: '', mask: '255.255.255.0', status: false },
       'Fa0/1': { ip: '', mask: '255.255.255.0', status: false },
-      'Fa1/0': { ip: '', mask: '255.255.255.0', status: false }
+      'Se0/0/0': { ip: '', mask: '255.255.255.252', status: false }
     };
   } else if (type === 'switch') {
     ports = {
@@ -108,13 +143,12 @@ function addDevice(type, model, customX = null, customY = null) {
     type,
     model,
     name: namePrefix + count,
-    x: customX ?? (90 + (devices.length % 3) * 95),
-    y: customY ?? (85 + Math.floor(devices.length / 3) * 95),
+    x: 90 + (devices.length % 3) * 95,
+    y: 85 + Math.floor(devices.length / 3) * 95,
     ports
   });
 
   render();
-  return id;
 }
 
 function getFreePort(device) {
@@ -125,15 +159,19 @@ function getFreePort(device) {
 }
 
 function isCableValid(devA, devB, cableType) {
+  if (cableType === 'console') return false; // Console boshqaruv kabeli ma'lumot uzatmaydi
+  if (cableType === 'serial') {
+    return devA.type === 'router' && devB.type === 'router';
+  }
   const sameLayer =
     (devA.type === 'router' && devB.type === 'router') ||
-    (devA.type === 'pc' && devB.type === 'pc') ||
     (devA.type === 'switch' && devB.type === 'switch') ||
-    (devA.type === 'router' && devB.type === 'pc') ||
-    (devA.type === 'pc' && devB.type === 'router');
+    (['pc', 'laptop', 'server'].includes(devA.type) && ['pc', 'laptop', 'server'].includes(devB.type)) ||
+    (devA.type === 'router' && ['pc', 'laptop', 'server'].includes(devB.type)) ||
+    (['pc', 'laptop', 'server'].includes(devA.type) && devB.type === 'router');
 
   if (sameLayer) return cableType === 'cross';
-  return cableType === 'straight';
+  return cableType === 'straight' || cableType === 'fiber';
 }
 
 function handleDeviceTap(dev) {
@@ -169,7 +207,7 @@ function handleDeviceTap(dev) {
         setBanner(
           state === 'up'
             ? `${pendingLinkDevice.name} (${p1}) ↔ ${dev.name} (${p2}) ulandi (YASHIL).`
-            : `${pendingLinkDevice.name} ↔ ${dev.name} ulandi (QIZIL: kabel turi noto'g'ri yoki Router porti o'chiq).`
+            : `${pendingLinkDevice.name} ↔ ${dev.name} ulandi (QIZIL: kabel turi mos emas yoki port o'chiq).`
         );
       }
       pendingLinkDevice = null;
@@ -181,7 +219,7 @@ function handleDeviceTap(dev) {
   if (currentTool === 'pdu') {
     if (!pendingPduSource) {
       pendingPduSource = dev;
-      setBanner(`Manba: ${dev.name}. Endi manzil (Destination) qurilmani bosing.`);
+      setBanner(`Manba: ${dev.name}. Endi manzil qurilmani bosing.`);
       render();
     } else if (pendingPduSource.id !== dev.id) {
       simulatePing(pendingPduSource, dev);
@@ -207,6 +245,14 @@ function checkLinkState(link) {
   return 'down';
 }
 
+function getCableStyle(cableType) {
+  if (cableType === 'cross') return { stroke: '#111', dash: '6,5' };
+  if (cableType === 'fiber') return { stroke: '#f57c00', dash: '0' };
+  if (cableType === 'serial') return { stroke: '#d32f2f', dash: '4,3' };
+  if (cableType === 'console') return { stroke: '#0288d1', dash: '2,3' };
+  return { stroke: '#111', dash: '0' };
+}
+
 function render() {
   const devLayer = document.getElementById('devices-layer');
   const svgLayer = document.getElementById('cables-layer');
@@ -219,17 +265,17 @@ function render() {
     if (!d1 || !d2) return;
 
     const state = checkLinkState(link);
-    const color = state === 'up' ? '#00c853' : '#d50000';
-    const dash = link.cableType === 'cross' ? '6,5' : '0';
+    const dotColor = state === 'up' ? '#00c853' : '#d50000';
+    const cStyle = getCableStyle(link.cableType);
 
     const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
     line.setAttribute('x1', d1.x);
     line.setAttribute('y1', d1.y);
     line.setAttribute('x2', d2.x);
     line.setAttribute('y2', d2.y);
-    line.setAttribute('stroke', '#111');
+    line.setAttribute('stroke', cStyle.stroke);
     line.setAttribute('stroke-width', '2.2');
-    if (dash !== '0') line.setAttribute('stroke-dasharray', dash);
+    if (cStyle.dash !== '0') line.setAttribute('stroke-dasharray', cStyle.dash);
     svgLayer.appendChild(line);
 
     [
@@ -240,7 +286,7 @@ function render() {
       dot.setAttribute('cx', pt.x);
       dot.setAttribute('cy', pt.y);
       dot.setAttribute('r', '5.5');
-      dot.setAttribute('fill', color);
+      dot.setAttribute('fill', dotColor);
       dot.setAttribute('stroke', '#fff');
       dot.setAttribute('stroke-width', '1');
       svgLayer.appendChild(dot);
@@ -256,7 +302,7 @@ function render() {
     el.style.left = dev.x + 'px';
     el.style.top = dev.y + 'px';
 
-    const ipText = dev.type === 'pc' ? (dev.ports['Fa0'].ip || '') : '';
+    const ipText = dev.ports['Fa0']?.ip || '';
     el.innerHTML = `
       <div class="device-icon-box">${getDeviceSvg(dev.type)}</div>
       <div class="device-label">${dev.name}</div>
@@ -342,13 +388,13 @@ function renderConfigTab(dev) {
     card.className = 'port-card';
     card.innerHTML = `
       <strong>Interfeys: ${portName}</strong>
-      ${dev.type !== 'pc' ? `
+      ${dev.type === 'router' ? `
         <label>
           <input type="checkbox" ${info.status ? 'checked' : ''} onchange="togglePort('${portName}', this.checked)" />
           Port Status (On / Yoqish)
         </label>
       ` : ''}
-      ${dev.type !== 'switch' ? `
+      ${dev.type !== 'switch' && dev.type !== 'ap' ? `
         <label>IPv4 Address:
           <input type="text" value="${info.ip || ''}" placeholder="192.168.1.1" onchange="updateIp('${portName}', 'ip', this.value)" />
         </label>
@@ -356,7 +402,7 @@ function renderConfigTab(dev) {
           <input type="text" value="${info.mask || '255.255.255.0'}" onchange="updateIp('${portName}', 'mask', this.value)" />
         </label>
       ` : ''}
-      ${dev.type === 'pc' ? `
+      ${['pc', 'laptop', 'server'].includes(dev.type) ? `
         <label>Default Gateway:
           <input type="text" value="${info.gateway || ''}" placeholder="192.168.1.254" onchange="updateIp('${portName}', 'gateway', this.value)" />
         </label>
@@ -491,108 +537,5 @@ function clearWorkspace() {
   pendingPduSource = null;
   document.getElementById('pdu-log').innerHTML = '';
   setBanner('Ish maydoni tozalandi.');
-  render();
-}
-
-function loadTemplate1() {
-  clearWorkspace();
-  const r0 = addDevice('router', '2911', 120, 55);
-  const r1 = addDevice('router', '2911', 210, 95);
-  const r2 = addDevice('router', '2911', 300, 55);
-
-  const s0 = addDevice('switch', '2960-24TT', 105, 165);
-  const s1 = addDevice('switch', '2960-24TT', 210, 175);
-  const s2 = addDevice('switch', '2960-24TT', 315, 165);
-
-  const pc0 = addDevice('pc', 'PC-PT', 75, 250);
-  const pc1 = addDevice('pc', 'PC-PT', 140, 250);
-  const pc2 = addDevice('pc', 'PC-PT', 185, 260);
-  const pc3 = addDevice('pc', 'PC-PT', 245, 260);
-  const pc4 = addDevice('pc', 'PC-PT', 285, 250);
-  const pc5 = addDevice('pc', 'PC-PT', 345, 250);
-
-  const setIp = (id, port, ip, gw = '', st = true) => {
-    const d = devices.find(x => x.id === id);
-    d.ports[port] = { ip, mask: '255.255.255.0', gateway: gw, status: st };
-  };
-
-  setIp(pc0, 'Fa0', '192.168.10.10', '192.168.10.1');
-  setIp(pc1, 'Fa0', '192.168.10.20', '192.168.10.1');
-  setIp(pc2, 'Fa0', '192.168.20.10', '192.168.20.1');
-  setIp(pc3, 'Fa0', '192.168.20.20', '192.168.20.1');
-  setIp(pc4, 'Fa0', '192.168.30.10', '192.168.30.1');
-  setIp(pc5, 'Fa0', '192.168.30.20', '192.168.30.1');
-
-  setIp(r0, 'Fa0/0', '10.0.0.1', '', true);
-  setIp(r0, 'Fa0/1', '10.0.1.1', '', true);
-  setIp(r1, 'Fa0/0', '10.0.0.2', '', true);
-  setIp(r1, 'Fa0/1', '10.0.2.1', '', true);
-  setIp(r2, 'Fa0/0', '10.0.1.2', '', true);
-  setIp(r2, 'Fa0/1', '10.0.2.2', '', true);
-
-  const connect = (a, b, type) => {
-    const da = devices.find(x => x.id === a);
-    const db = devices.find(x => x.id === b);
-    links.push({ id: 'l_' + Math.random(), from: a, fromPort: getFreePort(da), to: b, toPort: getFreePort(db), cableType: type });
-  };
-
-  connect(r0, r1, 'cross');
-  connect(r0, r2, 'cross');
-  connect(r1, r2, 'cross');
-  connect(r0, s0, 'straight');
-  connect(r1, s1, 'straight');
-  connect(r2, s2, 'straight');
-  connect(s0, pc0, 'straight');
-  connect(s0, pc1, 'straight');
-  connect(s1, pc2, 'straight');
-  connect(s1, pc3, 'straight');
-  connect(s2, pc4, 'straight');
-  connect(s2, pc5, 'straight');
-
-  setBanner('1-Topshiriq shabloni yuklandi.');
-  render();
-}
-
-function loadTemplate2() {
-  clearWorkspace();
-  const r0 = addDevice('router', '1841', 135, 70);
-  const r1 = addDevice('router', '1841', 285, 70);
-  const s0 = addDevice('switch', '2960-24TT', 135, 160);
-  const s1 = addDevice('switch', '2960-24TT', 285, 160);
-  const pc0 = addDevice('pc', 'PC-PT', 90, 245);
-  const pc1 = addDevice('pc', 'PC-PT', 180, 245);
-  const pc2 = addDevice('pc', 'PC-PT', 240, 245);
-  const pc3 = addDevice('pc', 'PC-PT', 330, 245);
-
-  const setIp = (id, port, ip, gw = '', st = true) => {
-    const d = devices.find(x => x.id === id);
-    d.ports[port] = { ip, mask: '255.255.255.0', gateway: gw, status: st };
-  };
-
-  setIp(r0, 'Fa0/0', '10.0.0.1', '', true);
-  setIp(r0, 'Fa0/1', '192.168.0.1', '', true);
-  setIp(r1, 'Fa0/0', '10.0.0.2', '', true);
-  setIp(r1, 'Fa0/1', '192.168.2.1', '', true);
-
-  setIp(pc0, 'Fa0', '192.168.0.2', '192.168.0.1');
-  setIp(pc1, 'Fa0', '192.168.0.3', '192.168.0.1');
-  setIp(pc2, 'Fa0', '192.168.2.2', '192.168.2.1');
-  setIp(pc3, 'Fa0', '192.168.2.3', '192.168.2.1');
-
-  const connect = (a, b, type) => {
-    const da = devices.find(x => x.id === a);
-    const db = devices.find(x => x.id === b);
-    links.push({ id: 'l_' + Math.random(), from: a, fromPort: getFreePort(da), to: b, toPort: getFreePort(db), cableType: type });
-  };
-
-  connect(r0, r1, 'cross');
-  connect(r0, s0, 'straight');
-  connect(r1, s1, 'straight');
-  connect(s0, pc0, 'straight');
-  connect(s0, pc1, 'straight');
-  connect(s1, pc2, 'straight');
-  connect(s1, pc3, 'straight');
-
-  setBanner('2-Topshiriq shabloni yuklandi.');
   render();
 }
